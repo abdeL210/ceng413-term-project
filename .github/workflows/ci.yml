@@ -1,0 +1,42 @@
+name: CI and Security Scan
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  test-and-security:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt pip-audit
+
+      - name: Run unit and integration tests
+        run: pytest -v
+
+      - name: Run Python dependency vulnerability audit
+        run: pip-audit -r requirements.txt
+
+      - name: Build Docker image
+        run: docker build -t ceng413-tracker:ci .
+
+      - name: Scan Docker image for HIGH/CRITICAL CVEs (Trivy)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ceng413-tracker:ci
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: "CRITICAL,HIGH"

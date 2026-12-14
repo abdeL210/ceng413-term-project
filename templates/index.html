@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TraceFlow — Requirements, Sprints &amp; Tests Tracker</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>TraceFlow</span>
+        <span class="tag">CENG413</span>
+      </div>
+      <div class="project-picker">
+        <select id="projectSelect" aria-label="Select Project"></select>
+        <button class="btn btn-primary btn-sm" id="btnNewProject">+ New Project</button>
+        <button class="btn btn-ghost btn-sm" id="btnEditProject" title="Edit active project">Edit</button>
+        <button class="btn btn-ghost btn-sm" id="btnArchiveProject" title="Archive active project">Archive</button>
+        <button class="btn btn-secondary btn-sm" id="btnSeedDemo" title="Create a pre-filled demo project">Load Sample</button>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <label class="role-box" title="Switch active role to demonstrate RBAC (QA cannot delete requirements)">
+        <span>Role:</span>
+        <select id="roleSelect">
+          <option value="pm">Manager / PM</option>
+          <option value="ba">Business Analyst</option>
+          <option value="qa">QA Analyst</option>
+        </select>
+      </label>
+      <span class="db-pill" id="dbPill">DB: {{ db_engine }}</span>
+    </div>
+  </header>
+
+  <nav class="tabs" id="navTabs">
+    <button class="tab active" data-tab="board">Live Sprint Board</button>
+    <button class="tab" data-tab="requirements">Epics &amp; Requirements</button>
+    <button class="tab" data-tab="tests">Test Cases &amp; Steps</button>
+    <button class="tab" data-tab="sprints">Sprints</button>
+    <button class="tab" data-tab="history">Execution History</button>
+  </nav>
+
+  <main class="container">
+    <div id="emptyState" class="empty-state hidden">
+      <h2>No projects yet</h2>
+      <p>Create your first project to start tracking epics, requirements, sprints, and live test results.</p>
+      <div class="empty-actions">
+        <button class="btn btn-primary" id="btnEmptyCreate">+ Create Project</button>
+        <button class="btn btn-secondary" id="btnEmptySeed">Load Sample Project</button>
+      </div>
+    </div>
+
+    <div id="workspace" class="hidden">
+      <div class="project-banner">
+        <div>
+          <h1 id="projectTitle"></h1>
+          <p id="projectDesc" class="muted"></p>
+        </div>
+        <div class="trace-chain">
+          Epic &rarr; Requirement &rarr; Test Case &rarr; Steps &rarr; Run &rarr; <strong>Live Board</strong>
+        </div>
+      </div>
+
+      <!-- TAB 1: LIVE SPRINT BOARD -->
+      <section id="tab-board" class="tab-panel active">
+        <div class="panel-header">
+          <div class="row-gap">
+            <label for="boardSprintSelect"><strong>Sprint:</strong></label>
+            <select id="boardSprintSelect"></select>
+            <span id="boardSprintState" class="pill"></span>
+            <span id="boardSprintGoal" class="muted"></span>
+          </div>
+          <button class="btn btn-primary btn-sm" id="btnQuickSprint">+ New Sprint</button>
+        </div>
+
+        <div id="boardStats" class="stats-grid"></div>
+
+        <div id="boardColumns" class="kanban-grid">
+          <div class="kanban-col">
+            <div class="kanban-header waiting">
+              <span>Waiting for Tests</span>
+              <span class="count" id="countWaiting">0</span>
+            </div>
+            <div class="kanban-body" id="colWaiting"></div>
+          </div>
+          <div class="kanban-col">
+            <div class="kanban-header verified">
+              <span>Verified (All Passed)</span>
+              <span class="count" id="countVerified">0</span>
+            </div>
+            <div class="kanban-body" id="colVerified"></div>
+          </div>
+          <div class="kanban-col">
+            <div class="kanban-header failed">
+              <span>Failed (At Least One Failed)</span>
+              <span class="count" id="countFailed">0</span>
+            </div>
+            <div class="kanban-body" id="colFailed"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: EPICS & REQUIREMENTS -->
+      <section id="tab-requirements" class="tab-panel">
+        <div class="split-layout">
+          <aside class="card">
+            <div class="card-header">
+              <h2>Epics</h2>
+              <button class="btn btn-primary btn-sm" id="btnNewEpic">+ Epic</button>
+            </div>
+            <div id="epicsList" class="stack"></div>
+          </aside>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Functional Requirements</h2>
+              <button class="btn btn-primary btn-sm" id="btnNewReq">+ Requirement</button>
+            </div>
+            <div class="filters-bar">
+              <select id="filterEpic"><option value="">All Epics</option></select>
+              <select id="filterStatus">
+                <option value="">All Statuses</option>
+                <option value="waiting_for_tests">Waiting for Tests</option>
+                <option value="verified">Verified</option>
+                <option value="failed">Failed</option>
+              </select>
+              <input type="search" id="filterSearch" placeholder="Search code, title, criteria..." />
+            </div>
+            <div id="requirementsList" class="stack"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: TEST CASES & STEPS -->
+      <section id="tab-tests" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h2>Test Cases &amp; Ordered Steps</h2>
+            <button class="btn btn-primary btn-sm" id="btnNewTestCase">+ New Test Case</button>
+          </div>
+          <div id="testCasesList" class="stack"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SPRINTS -->
+      <section id="tab-sprints" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h2>Sprints &amp; Requirement Assignment</h2>
+            <button class="btn btn-primary btn-sm" id="btnNewSprint">+ New Sprint</button>
+          </div>
+          <div id="sprintsList" class="stack"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: EXECUTION HISTORY -->
+      <section id="tab-history" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h2>Test Execution History</h2>
+            <span class="muted">Latest 50 runs across this project</span>
+          </div>
+          <div id="historyList" class="stack"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Generic Modal -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle"></h3>
+        <button class="btn-icon" id="modalClose">&times;</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
