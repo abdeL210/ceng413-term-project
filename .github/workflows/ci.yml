@@ -33,7 +33,7 @@ jobs:
         run: docker build -t ceng413-tracker:ci .
 
       - name: Scan Docker image for HIGH/CRITICAL CVEs (Trivy)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@0.36.0
         with:
           image-ref: ceng413-tracker:ci
           format: table
