@@ -33,10 +33,5 @@ jobs:
         run: docker build -t ceng413-tracker:ci .
 
       - name: Scan Docker image for HIGH/CRITICAL CVEs (Trivy)
-        uses: aquasecurity/trivy-action@0.36.0
-        with:
-          image-ref: ceng413-tracker:ci
-          format: table
-          exit-code: "1"
-          ignore-unfixed: true
-          severity: "CRITICAL,HIGH"
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --exit-code 1 --ignore-unfixed --severity CRITICAL,HIGH ceng413-tracker:ci
