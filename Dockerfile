@@ -6,9 +6,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Patch OS packages (glibc, openssl, zstd) to close HIGH CVEs
+# Patch OS packages (including CVE-2026-150246 / DSA-6714-1 in login.defs and passwd >= 1:4.17.5-0+deb13u1)
 RUN DEBIAN_FRONTEND=noninteractive apt-get update && \
     apt-get upgrade -y --no-install-recommends && \
+    apt-get install -y --no-install-recommends --only-upgrade login.defs passwd && \
     rm -rf /var/lib/apt/lists/*
 
 # Install production dependencies, then strip pip/setuptools/ensurepip from the runtime image
